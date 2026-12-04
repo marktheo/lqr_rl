@@ -1,0 +1,224 @@
+\documentclass[9pt, aspectratio=169]{beamer}
+\usetheme[progressbar=frametitle, numbering=fraction]{metropolis}
+\usepackage[portuguese]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{figuras/}{../matlab/}}
+
+\newcommand{\destaque}[1]{\textcolor{orange!85!black}{\textbf{#1}}}
+
+\title{RL com estados contínuos em tempo discreto}
+\subtitle{Trabalho T2 -- Aprendizado por Reforço e Controle Ótimo LQR}
+\author{Marcos V. Theodoro \and Helena de S. Douroucas}
+\date{Dezembro de 2026}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+\begin{frame}{1. Tempo discreto, espaços contínuos e política}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.62\textwidth}
+\textbf{Planta comum (SISO):} \; $x_{k+1} = 1.1\,x_k + u_k, \quad y_k = x_k$
+\begin{itemize}
+  \item Tempo $k \in \mathbb{N}$ \destaque{discreto}; estado $s=x_k$ e ação $a=u_k$ \destaque{contínuos} em $\mathbb{R}$
+  \item $|A| = 1.1 > 1$: origem instável em malha aberta
+  \item Recompensa $r(s,a) = -s^2 - a^2$ ($Q=R=1$), desconto $\gamma = 0.9$
+\end{itemize}
+\textbf{Política determinística linear}
+\[
+\pi(s) = -K s,\; K = 0.5 \;\Rightarrow\; x_{k+1} = (A-BK)\,x_k = 0.6\,x_k
+\]
+\begin{itemize}
+  \item $x_0=1$: \; $1,\ 0.6,\ 0.36,\ 0.216,\dots$ (estável: $|0.6|<1$)
+  \item Um único parâmetro ($K$) define a ação em \emph{infinitos} estados
+  \item Ação contínua $a \in \mathbb{R}$, e não um conjunto finito como no RL tabular
+\end{itemize}
+\end{column}
+\begin{column}{0.36\textwidth}
+\centering
+\includegraphics[width=\textwidth]{trajetoria.pdf}\\[4pt]
+\small Discretizar o \emph{tempo} $\neq$ quantizar o \emph{estado}: $k$ é inteiro, mas $x_k, u_k$ são reais.
+\end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{2. Retorno e valor por série geométrica}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.58\textwidth}
+Seguindo $\pi$ \destaque{desde o início}: $x_{k+j} = 0.6^j s$, $u_{k+j} = -0.5\,x_{k+j}$
+\[
+v^\pi(s) = \sum_{j=0}^{\infty} \gamma^j r_{k+j}
+= -\sum_{j=0}^{\infty} (\underbrace{0.9\cdot 0.6^2}_{0.324})^j\,(1+0.5^2)\,s^2 = -P s^2
+\]
+\[
+P = \frac{Q+RK^2}{1-\gamma(A-BK)^2} = \frac{1.25}{0.676} = \mathbf{1.849112}
+\]
+\begin{itemize}
+  \item Converge pois $\gamma(A-BK)^2 = 0.324 < 1$
+  \item Ex.: $v^\pi(1) = -1.849$, \; $v^\pi(2) = -7.396$ \\(conferido por simulação truncada)
+  \item Bellman $v^\pi(s) = r + \gamma v^\pi(s')$ $\Rightarrow$ \destaque{DLE}: \\ $\gamma(A-BK)^2P - P + Q + RK^2 = 0$ \;(linear em $P$)
+\end{itemize}
+\end{column}
+\begin{column}{0.40\textwidth}
+\centering
+\includegraphics[width=\textwidth]{funcao_valor.pdf}\\[2pt]
+\small \textbf{Atenção:} custo descontado finito ($\gamma(A-BK)^2<1$) \emph{não} implica estabilidade física ($|A-BK|<1$). Ex.: $K=0$, $\gamma=0.5$.
+\end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{3. Função $Q$ como superfície quadrática}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.58\textwidth}
+Em $q^\pi$ a \destaque{ação inicial $a$ é livre}; $\pi$ só vale a partir de $k+1$:
+\[
+q^\pi(s,a) = r(s,a) + \gamma v^\pi(s') = -s^2 - a^2 - 0.9P\,(1.1s+a)^2
+\]
+Agrupando $s^2$, $sa$, $a^2$:
+\[
+q^\pi = -\begin{bmatrix} s\\ a\end{bmatrix}^{\!T}\! H \begin{bmatrix} s\\ a\end{bmatrix},\qquad
+H = \begin{bmatrix} Q+\gamma A^2P & \gamma ABP\\ \gamma ABP & R+\gamma B^2P\end{bmatrix}
+\]
+\[
+H = \begin{bmatrix} 3.013683 & 1.830621\\ 1.830621 & 2.664201\end{bmatrix}
+\]
+\begin{itemize}
+  \item $q^\pi(1,0) = -3.0137$; \; $q^\pi(1,-0.5) = -1.8491 = v^\pi(1)$
+  \item $v^\pi(s) = q^\pi(s,\pi(s))$: as trajetórias coincidem desde $k$
+  \item $H \succ 0$ (autovalores $1$ e $4.68$) $\Rightarrow$ parabolóide côncavo
+  \item $v^\pi$: 1 parâmetro ($P$) \;|\; $q^\pi$: 3 parâmetros ($H$)
+\end{itemize}
+\end{column}
+\begin{column}{0.40\textwidth}
+\centering
+\includegraphics[width=0.95\textwidth]{superficie_q.pdf}\\[2pt]
+\small Curvas de nível de $q^\pi$. Tracejada: política atual; vermelha: ação que maximiza $q^\pi$.
+\end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{4. Maximização em relação à ação e gráficos}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.56\textwidth}
+\[
+\frac{\partial q^\pi}{\partial a} = -2a - 2(0.9P)(1.1s+a) = 0
+\]
+\[
+a^* = -\frac{0.9P\cdot 1.1}{1+0.9P}\,s = -\frac{H_{21}}{H_{22}}\,s = -\mathbf{0.687118}\,s
+\]
+\begin{itemize}
+  \item $\partial^2 q^\pi/\partial a^2 = -2H_{22} = -5.33 < 0$: máximo único
+  \item $s=1$: $q^\pi(1,a^*) = -1.7558 > v^\pi(1) = -1.8491$
+  \item \destaque{Melhoria} de política, \emph{não} o ótimo: $K^1 = 0.687 \neq K^* = 0.671$
+\end{itemize}
+\textbf{Ações numa grade} ($s=1$): perda $= H_{22}(a-a^*)^2 \le H_{22}\Delta^2/4$
+\begin{center}\footnotesize
+\begin{tabular}{cccc}
+\toprule
+$\Delta$ & $a$ da grade & perda & cota\\
+\midrule
+1.0 & $-1.00$ & 0.2608 & 0.6661\\
+0.5 & $-0.50$ & 0.0933 & 0.1665\\
+0.1 & $-0.70$ & 0.0004 & 0.0067\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{column}
+\begin{column}{0.42\textwidth}
+\centering
+\includegraphics[width=\textwidth]{cortes_q.pdf}\\[4pt]
+\small Cortes $s=1,2$. Com $\Delta=0.5$ a melhor ação da grade é $a=-0.5=\pi(1)$: \destaque{a melhoria trava}.
+\end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{5. Aproximação de funções, tabelas e conclusões}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.56\textwidth}
+\textbf{Paramétrica} $\hat v(s) = -\theta s^2$, ajustada com 3 amostras em $[0.2,\,1]$:
+$\theta = 1.849112 = P$, erro $\approx 10^{-15}$ em $[-3,3]$ $\Rightarrow$ \destaque{generaliza}
+\vspace{3pt}
+
+\textbf{Tabela} (estado quantizado em $[-3,3]$, valor do centro da célula):
+\begin{center}\footnotesize
+\begin{tabular}{ccc}
+\toprule
+células & erro máx. de $v^\pi$ & $q^\pi$ tabular (estado $\times$ ação)\\
+\midrule
+7 & 4.42 & 49 entradas\\
+61 & 0.54 & 3721 entradas\\
+\bottomrule
+\end{tabular}
+\end{center}
+Fora da faixa ($s=4$): a tabela não tem valor.
+\end{column}
+\begin{column}{0.40\textwidth}
+\centering
+\includegraphics[width=\textwidth]{aproximacao.pdf}
+\end{column}
+\end{columns}
+\vspace{4pt}
+\textbf{Conclusões e limitações}
+\begin{itemize}
+  \item Em LQ a forma quadrática é \emph{exata}: $P$ (1 parâmetro) ou $H$ (3) substituem tabelas infinitas
+  \item O erro nulo vem de a base $s^2$ conter a solução; planta não linear $\Rightarrow$ erro de aproximação
+  \item Hipóteses: modelo linear conhecido, determinístico, sem restrições; com $\gamma<1$ checar estabilidade à parte
+\end{itemize}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Simulação no MATLAB}
+\small Script \texttt{LQR\_LR\_tema\_2.m}: avalia $v^\pi$ e $q^\pi$ do exemplo ($K=0.5$, $\gamma=0.9$, $P=1.25/0.676$) em malhas com passo $0.01$.
+\vspace{2pt}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{funcao_valor.jpeg}\\[4pt]
+\footnotesize\raggedright
+\textbf{Função valor} $v^\pi(s)=-Ps^2$, $s\in[-3,3]$: parábola côncava, máxima (zero) na origem. Os marcadores confirmam $v^\pi(1)=-1.849$ e $v^\pi(2)=-7.396$, o retorno obtido seguindo $\pi$ desde o início.
+\end{column}
+\begin{column}{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{funcao_q1.jpeg}\\[4pt]
+\footnotesize\raggedright
+\textbf{Corte $q^\pi(1,a)$}, $a\in[-3,1]$: com a primeira ação livre, o máximo fica em $a\approx-0.69$ com $q\approx-1.756$, acima de $v^\pi(1)=-1.849$ (ação da política, $a=-0.5$).
+\end{column}
+\begin{column}{0.32\textwidth}
+\centering
+\includegraphics[width=\textwidth]{funcao_q2.jpeg}\\[4pt]
+\footnotesize\raggedright
+\textbf{Corte $q^\pi(2,a)$}: máximo em $a\approx-1.37$ com $q\approx-7.023 > v^\pi(2)$. O máximo dobra junto com $s$: $a^*=-0.687\,s$ é linear no estado, logo a política melhorada é outro ganho linear.
+\end{column}
+\end{columns}
+\vspace{2pt}
+\centering\footnotesize Os valores lidos (malha de $0.01$) coincidem com a solução analítica dos slides 2 e 4.
+\end{frame}
+
+% =====================================================================
+\begin{frame}[standout]
+Obrigado!
+\end{frame}
+
+\begin{frame}{Fontes consultadas}
+\small
+\begin{itemize}
+  \item Resende, T. S.; Angelo, M. M.; Peixoto, A. J. \emph{Linear Trajectory Tracking with Integral Action based on Reinforcement Learning}. SBAI, 2025. Seção 3.
+  \item Sutton, R. S.; Barto, A. G. \emph{Reinforcement Learning: An Introduction}. 2ª ed., MIT Press, 2018. (Caps. 3, 4 e 9)
+  \item Bradtke, S. J.; Ydstie, B. E.; Barto, A. G. Adaptive linear quadratic control using policy iteration. ACC, 1994.
+  \item Lewis, F. L.; Vrabie, D.; Syrmos, V. L. \emph{Optimal Control}. 3ª ed., Wiley, 2012.
+  \item Bertsekas, D. P. \emph{Dynamic Programming and Optimal Control}. Athena Scientific.
+  \item Material da disciplina: \emph{Aprendizado por Reforço e Controle Ótimo LQR -- Dez trabalhos de pesquisa para duplas}.
+\end{itemize}
+\vspace{6pt}
+\textbf{Código:} \texttt{python/t2\_rl\_continuo.py} (reproduz todos os números e figuras) e \texttt{matlab/LQR\_LR\_tema\_2.m}.
+\end{frame}
+
+\end{document}

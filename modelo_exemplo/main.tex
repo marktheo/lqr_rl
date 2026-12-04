@@ -1,0 +1,315 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[a4paper]{geometry}
+\usepackage[portuguese]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{fontsize}
+\usepackage{graphicx}
+\usepackage{setspace}
+
+\newcommand{\noi}{\noindent}
+
+\title{Solução de Equação de Estados no Tempo Contínuo}
+\author{Marcos V. Theodoro}
+\date{Novembro de 2026}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+
+\section{Apresentação}
+
+Este documento visa abordar a solução de equações de estados linear e invariante no tempo (LTI) na forma:
+
+$$\dot x = Ax + Bu$$
+
+$$y = Cx$$
+
+$$\exists \: x_{0}$$
+
+Sendo:
+
+\begin{itemize}
+    \item $x$ um vetor pertencente ao $\mathbb{R}^n$ contendo os estados do sistema;
+
+    \item $\dot x$ o vetor pertencente ao $\mathbb{R}^n$ contendo as derivadas do vetor $x$;
+
+    \item $x_{0}$ o vetor pertencente ao $\mathbb{R}^n$ com as condições iniciais do sistema;
+
+    \item $u$ a variável pertencente a $\mathbb{R}$ contendo a entrada do sistema;
+
+    \item $y$ a variável pertencente a $\mathbb{R}$ contendo a saída do sistema;
+
+    \item $A$ a matriz de estados quadrada pertencente a $\mathbb{R}^{n \times n}$;
+
+    \item $B$ o vetor\textbf{*} de entrada pertencente ao $\mathbb{R}^n$.
+\end{itemize}
+
+\vspace{.5cm}
+
+\noi \textbf{(*)} $B$ é um vetor quando o sistema é caracterizado como SISO (Single Input Single Output). Caso contrário, ele é encontrado na forma de uma matriz $\mathbb{R}^{n \times m}$, sendo m o número de entradas de um sistema MIMO (Multiple Input Multiple Output).
+
+\vspace{1.0cm}
+
+\section{Solução Analítica no Domínio do Tempo}
+
+Nessa abordagem, a solução para o sistema LTI pode ser encontrado por:
+
+$$x(t) = e^{At} \: x(0) + \int_{0}^{t} \: e^{A(t - \tau)} \: B \: u(\tau) \: d\tau$$
+
+Sendo:
+
+\begin{itemize}
+    \item o primeiro termo $e^{At} \: x(0)$ a solução homogênea do sistema, isto é, a resposta considerando nenhuma força externa atuando sobre o mesmo;
+
+    \item o segundo termo $\int_{0}^{t} \: e^{A(t - \tau)} \: B \: u(\tau) \: d\tau$ a solução particular do sistema, ou seja, a resposta forçada do sistema sob a ação de uma força externa.
+\end{itemize}
+
+\vspace{.25cm}
+
+\subsection{Solução Homogênea}
+
+Para encontrara solução homogênea do sistema, o primeiro passo é encontrar a matriz exponencial do sistema $e^{At}$.
+
+\newpage
+
+\noi Nesta seção, serão apresentados dois métodos para obter a matriz exponencial. São eles:
+
+\begin{enumerate}
+    \item Diagonalização;
+
+    \item Transformada inversa de Laplace.
+\end{enumerate}
+
+\vspace{.25cm}
+
+\subsubsection{Diagonalização}
+
+\noi Dada uma matriz A genérica pertencente ao $\mathbb{R}^{2 \times 2}$ da forma:
+
+$$\begin{bmatrix} a & b \\ c & d \end{bmatrix}$$
+
+\noi Temos que:
+
+$$A = P \Lambda P^{-1}$$
+
+\noi Sendo:
+
+\begin{itemize}
+    \item $P$ a matriz contendo os autovetores $v_{i}$ da matriz A;
+
+    \item $\Lambda$ a matriz diagonal contendo os autovalores $\lambda_{i}$ da matriz A.
+\end{itemize}
+
+\vspace{.25cm}
+
+\noi Considerando que:
+
+$$e^{At} = I + At + \dfrac{A^{2}t^{2}}{2!} + ...$$
+
+\noi Conclui-se que:
+
+$$e^{At} = P e^{\Lambda t} P^{-1}$$
+
+\vspace{.25cm}
+
+\noi \textbf{Exemplo:}
+
+$$A = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$\lambda_1 = 3 \quad \lambda_2 = 1 \quad \Lambda = \begin{bmatrix} 3 & 0 \\ 0 & 1 \end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$v_1 = \begin{bmatrix} 1 \\ 1 \end{bmatrix} \quad v_2 = \begin{bmatrix} 1 \\ -1 \end{bmatrix} \quad P = \begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix} \quad P^{-1} = \dfrac{1}{2} \begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$e^{At} = P e^{\Lambda t} P^{-1} = \dfrac{1}{2} \begin{bmatrix} e^{3t} + e^{t} & e^{3t} - e^{t} \\ e^{3t} - e^{t} & e^{3t} + e^{t}\end{bmatrix}$$
+
+\vspace{.5cm}
+
+\noi Para verificar se a matriz exponencial foi calculada corretamente, basta calular o seu valor em $t = 0$, isto é, $e^{A0}$. Se o resultador for a matriz identidade $I$, está correto.
+
+\newpage
+
+\subsubsection{Transformada Inversa de Laplace}
+
+\noi Dada uma matriz A genérica pertencente ao $\mathbb{R}^{2 \times 2}$ da forma:
+
+$$\begin{bmatrix} a & b \\ c & d \end{bmatrix}$$
+
+\noi Temos que:
+
+$$e^{At} = \mathcal{L}^{-1}\{(sI - A)^{-1}\}$$
+
+\vspace{.25cm}
+
+\noi \textbf{Exemplo:}
+
+$$A = \begin{bmatrix} 0 & 1 \\ -2 & -3\end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$sI - A = \begin{bmatrix} s & -1 \\ 2 & s +3\end{bmatrix}$$
+
+$$det(sI - A) = s^{2} + 3s + 2 = (s + 1)(s + 2)$$
+
+$$(sI - A)^{-1} = \dfrac{1}{(s + 1)(s + 2)} \begin{bmatrix} s & -1 \\ 2 & s +3\end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$a' = \dfrac{s}{(s + 1)(s + 2)} \qquad b' = \dfrac{-1}{(s + 1)(s + 2)}$$
+
+$$c' = \dfrac{2}{(s + 1)(s + 2)} \qquad d' = \dfrac{s + 3}{(s + 1)(s + 2)}$$
+
+\vspace{.25cm}
+
+$$e^{At} = \begin{bmatrix} 2e^{-t} - e^{-2t} & e^{-t} - e^{-2t} \\ 2e^{-2t} - 2e^{-t} & 2e^{-2t} - e^{-t}\end{bmatrix}$$
+
+\vspace{.5cm}
+
+\noi Novamente, para verificar se a matriz exponencial foi calculada corretamente, basta calular o seu valor em $t = 0$, isto é, $e^{A0}$. Se o resultador for a matriz identidade $I$, está correto.
+
+\vspace{.25cm}
+
+\subsubsection{Solução Homogênea}
+
+\noi Agora, tendo a matrix exponencial $e^{At}$ e as condições iniciais $x_{0}$, podemos encontrar a solução homogênea da equação de estados.
+
+$$x_{h} = e^{At} \: x(0)$$
+
+\vspace{.25cm}
+
+\subsection{Solução Particular}
+
+Para encontrar a solução particular do sistema, iremos dividir o processo em 3 etapas. São elas:
+
+\begin{enumerate}
+    \item Encontrar o produto da matriz exponencial com o vetor de entrada;
+
+    \item Encontrar o produto resultante com $u(\tau)$;
+
+    \item Resolver a integral de convolução e obter a solução particular.
+\end{enumerate}
+
+\vspace{.25cm}
+
+\subsubsection{Matriz Exponencial e Vetor de Entrada}
+
+\noi Podemos observar que o vetor de entrada $B$ atua como um seletor da matriz exponencial, podendo também multiplicar seus elementos por um escalar. Observe o exemplo abaixo:
+
+$$e^{A(t - \tau)} = \begin{bmatrix} a & b \\ c & d \end{bmatrix} \qquad B = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \qquad e^{A(t - \tau)} \: B = \begin{bmatrix} b \\ d \end{bmatrix}$$
+
+\vspace{.25cm}
+
+\subsubsection{Produto com $u(\tau)$}
+
+\noi Em seguida, podemos encontrar o produto entre o vetor encontrado e o vetor $u(t)$.
+
+$$e^{A(t - \tau)} \: B = \begin{bmatrix} c \\ d \end{bmatrix} \qquad e^{A(t - \tau)} \: B \: u(\tau) = u(\tau) \begin{bmatrix} c \\ d \end{bmatrix}$$
+
+\vspace{.25cm}
+
+\subsubsection{Solução Particular}
+
+\noi Por fim, podemos calcular a integral de convolução e encontrar a solução particular.
+
+$$x_{p} = \int_{0}^{t} \: e^{A(t - \tau)} \: B \: u(\tau) \: d\tau$$
+
+\vspace{.25cm}
+
+\noi \textbf{Exemplo:}
+
+$$e^{At} = \begin{bmatrix} 2e^{-t} - e^{-2t} & e^{-t} - e^{-2t} \\ -2e^{-t} + 2e^{-2t} & -e^{-t} + 2e^{-2t} \end{bmatrix} \qquad B = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \qquad u(t) = 1$$
+
+\vspace{.25cm}
+
+\noi Definindo $r = t - \tau$:
+
+$$e^{Ar} \:B = \begin{bmatrix} e^{-r} - e^{-2r} \\ -e^{-r} + 2e^{-2r} \end{bmatrix}$$
+
+$$ x_1(t) = \int_{0}^{t} (e^{-r} - e^{-2r}) \, dr = \frac{1}{2} - e^{-t} + \frac{1}{2}e^{-2t}$$
+
+$$x_2(t) = \int_{0}^{t} (-e^{-r} + 2e^{-2r}) \, dr = e^{-t} - e^{-2t}$$
+
+$$ x_{p}(t) = \begin{bmatrix} \frac{1}{2} - e^{-t} + \frac{1}{2}e^{-2t} \\ e^{-t} - e^{-2t} \end{bmatrix}$$
+
+\newpage
+
+\section{Solução Analítica no Domínio da Frequência}
+
+\noi Nessa abordagem, a solução para o sistema LTI pode ser encontrado da seguinte maneira:
+
+$$\dot x = Ax + Bu$$
+
+\noi Aplicando Laplace:
+
+$$sX(s) - x(0) = AX(s) + BU(s)$$
+
+\noi Reorganizando:
+
+$$sX(s) - AX(s) = x(0) + BU(s)$$
+
+\noi Isolando $X(s)$:
+
+$$(sI - A) \: X(s) = x(0) + BU(s)$$
+
+$$X(s) = (sI - A)^{-1} \: x(0) + (sI - A)^{-1} \: BU(s)$$
+
+\noi Encontrando $y(t)$:
+
+$$y = Cx \quad \rightarrow \quad Y(s) = CX(s)$$
+
+$$Y(s) = C(sI - A)^{-1} \: x(0) + C(sI - A)^{-1} \: BU(s)$$
+
+$$y(t) = \mathcal{L}^{-1}\{Y(s)\}$$
+
+\vspace{.25cm}
+
+\noi \textbf{Exemplo:}
+
+\vspace{.25cm}
+
+\noi Considere a função de transferência abaixo. Sabendo que a entrada é um degrau unitário e $x(0) = 0$, determine $x(t)$ e $y(t)$.
+
+\vspace{.25cm}
+
+$$G(s) = \dfrac{Y(s)}{U(s)} = \dfrac{2s + 3}{s^2 + 3s + 2}$$
+
+\vspace{.25cm}
+
+\noi Considerando a função de transferência acima, uma realização controlável canônica é:
+
+$$A = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix} \quad B = \begin{bmatrix} 0 \\ 1 \end{bmatrix} \quad C = \begin{bmatrix} 3 & 2 \end{bmatrix}$$
+
+\vspace{.25cm}
+
+$$Y(s) = C(sI - A)^{-1}B = \frac{2s + 3}{s^2 + 3s + 2}$$
+
+\vspace{.25cm}
+
+\noi Para $u(t) = 1$ e $x(0) = 0$, o vetor de estados é o mesmo obtido no exemplo anterior:
+
+\vspace{.25cm}
+
+$$x(t) = \begin{bmatrix} \frac{1}{2} - e^{-t} + \frac{1}{2}e^{-2t} \\ e^{-t} - e^{-2t} \end{bmatrix}$$
+
+\noi Logo,
+
+$$y(t) = 3x_1(t) + 2x_2(t)$$
+
+$$y(t) = 3 \left( \frac{1}{2} - e^{-t} + \frac{1}{2}e^{-2t} \right) + 2 \left( e^{-t} - e^{-2t} \right)$$
+
+$$y(t) = \frac{3}{2} - e^{-t} - \frac{1}{2}e^{-2t}$$
+
+\vspace{.25cm}
+
+\noi O valor final é $3/2$, que coincide com $G(0) = 3/2$.
+
+\end{document}
